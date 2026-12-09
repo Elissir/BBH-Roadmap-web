@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <h1 id="titulo">Roadmap</h1>
+    <nav class="tabs" aria-label="Vistas">
+      <button type="button" data-vista="timeline" aria-pressed="true">Línea de tiempo</button>
+      <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
+    </nav>
+    <div class="acciones">
+      <button type="button" id="btn-recargar" class="icono" title="Recargar datos" aria-label="Recargar datos">⟳</button>
+      <button type="button" id="btn-conexion" class="pill" title="Configurar conexión">…</button>
+      <a id="lnk-historial" class="btn" target="_blank" rel="noopener" hidden>Historial</a>
+      <button type="button" id="btn-nuevo" class="primario">+ Nuevo</button>
+    </div>
+  </header>
+
+  <section class="filtros" aria-label="Resaltar">
+    <span class="filtros-titulo">Resaltar:</span>
+    <div id="filtro-estados" class="chips"></div>
+    <label>Responsable
+      <select id="filtro-responsable"><option value="">Todos</option></select>
+    </label>
+  </section>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <main>
+    <div id="vista-timeline" class="vista"></div>
+    <div id="vista-lista" class="vista" hidden></div>
+  </main>
+
+  <datalist id="lista-responsables"></datalist>
+
+  <dialog id="dlg-milestone">
+    <form id="form-milestone" novalidate>
+      <h2 id="dlg-titulo">Nuevo elemento</h2>
+      <label>Título
+        <input name="titulo" required maxlength="120" autocomplete="off">
+      </label>
+      <label>Dentro de
+        <select name="padre"></select>
+        <small>Una fase contiene milestones; un milestone contiene tareas. Lo de adentro aparece al hacer zoom.</small>
+      </label>
+      <div class="fila">
+        <label>Inicio <input type="date" name="inicio" required></label>
+        <label>Fin <input type="date" name="fin"><small>Vacío = hito de un solo día</small></label>
+      </div>
+      <div class="fila">
+        <label>Estado <select name="estado"></select></label>
+        <label>Responsable <input name="responsable" list="lista-responsables" autocomplete="off"></label>
+      </div>
+      <label>Descripción
+        <textarea name="descripcion" rows="3"></textarea>
+      </label>
+      <ul id="form-errores" class="errores"></ul>
+      <p id="form-meta" class="meta"></p>
+      <div class="botones">
+        <button type="button" id="btn-eliminar" class="peligro">Eliminar</button>
+        <button type="button" id="btn-agregar-hijo" title="Crear un elemento dentro de este">＋ Agregar adentro</button>
+        <span class="espacio"></span>
+        <button type="button" id="btn-cancelar">Cancelar</button>
+        <button type="submit" id="btn-guardar" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-conexion">
+    <form id="form-conexion" novalidate>
+      <h2>Conexión con GitHub</h2>
+      <p class="ayuda">Cada elemento se guarda como un archivo <code>.json</code> en un repositorio. Cada cambio que hagas desde aquí es un commit a tu nombre.</p>
+      <div class="fila">
+        <label>Usuario u organización <input name="owner" placeholder="mi-equipo" autocomplete="off"></label>
+        <label>Repositorio <input name="repo" placeholder="roadmap" autocomplete="off"></label>
+      </div>
+      <div class="fila">
+        <label>Rama <input name="branch" placeholder="main" autocomplete="off"></label>
+        <label>Carpeta <input name="path" placeholder="data/milestones" autocomplete="off"></label>
+      </div>
+      <label>Token personal
+        <input name="token" type="password" placeholder="github_pat_…" autocomplete="off">
+        <small>
+          Créalo en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>:
+          acceso solo a este repo, permiso <b>Contents: Read and write</b>. Se guarda solo en este navegador.
+          Sin token, la página funciona en modo lectura (solo repos públicos).
+        </small>
+      </label>
+      <ul id="conexion-errores" class="errores"></ul>
+      <div class="botones">
+        <button type="button" id="btn-demo">Usar modo demo</button>
+        <button type="button" id="btn-olvidar" class="peligro">Olvidar token</button>
+        <span class="espacio"></span>
+        <button type="button" id="btn-conexion-cancelar">Cancelar</button>
+        <button type="submit" class="primario">Guardar y conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>
