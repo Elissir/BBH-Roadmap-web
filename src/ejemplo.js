@@ -21,7 +21,7 @@ const FILAS = [
   ['nivel-2-cuevas', 'prototipo', 'Nivel 2: Cuevas', -7, 22, 'en-progreso', 'Lucía'],
   ['concept-de-cuevas', 'nivel-2-cuevas', 'Concept de cuevas', -7, -1, 'hecho', 'Lucía'],
   ['prototipo-de-cuevas', 'nivel-2-cuevas', 'Prototipo de cuevas', 0, 13, 'en-progreso', 'Marcos'],
-  ['iluminacion-dinamica', 'nivel-2-cuevas', 'Iluminación dinámica', 7, 22, 'bloqueado', 'Marcos'],
+  ['iluminacion-dinamica', 'nivel-2-cuevas', 'Iluminación dinámica', 7, 22, 'pendiente', 'Marcos'],
   ['vertical-slice', 'prototipo', 'Vertical slice', 30, null, 'pendiente', 'Ana'],
 
   ['produccion', null, 'Producción', 31, 240, 'pendiente', 'Ana'],

@@ -6,7 +6,6 @@ export const ESTADOS = {
   'pendiente':   { label: 'Pendiente',   color: '#64748b' },
   'en-progreso': { label: 'En progreso', color: '#2563eb' },
   'hecho':       { label: 'Hecho',       color: '#16a34a' },
-  'bloqueado':   { label: 'Bloqueado',   color: '#dc2626' },
 };
 
 // Orden canónico de los campos al serializar (diffs más limpios en Git).

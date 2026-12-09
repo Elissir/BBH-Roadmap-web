@@ -85,7 +85,7 @@ function ticks(unidad, d0, d1) {
   return out;
 }
 
-const textoDe = (d) => (d.estado === 'hecho' ? '✓ ' : d.estado === 'bloqueado' ? '⚠ ' : '') + d.titulo;
+const textoDe = (d) => (d.estado === 'hecho' ? '✓ ' : '') + d.titulo;
 
 /** Rango de días [d0, d1) que ocupa un elemento junto con todo lo que contiene. */
 function rango(nodo) {
