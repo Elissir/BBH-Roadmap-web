@@ -166,7 +166,8 @@ main { padding: 16px 20px 40px; }
   position: relative; flex: 1; overflow-x: hidden; overflow-y: auto;
   cursor: grab; touch-action: none; user-select: none; outline: none;
 }
-.zt-viewport.desplazando { cursor: grabbing; }
+.zt-viewport.desplazando, .zt-viewport.desplazando ~ *, body:has(.zt-viewport.desplazando) .zt-eje { cursor: grabbing; }
+.zt-eje { cursor: grab; user-select: none; touch-action: none; }
 .zt-grilla { position: absolute; inset: 0 0 auto 0; pointer-events: none; }
 .zt-linea { position: absolute; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--borde) 55%, transparent); }
 .zt-linea.semana { border-left-color: var(--linea-semana); }

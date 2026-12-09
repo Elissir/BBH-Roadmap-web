@@ -372,7 +372,11 @@ export function crearTimeline(cont, cb) {
   viewport.addEventListener('wheel', alGirarRueda, { passive: false });
   eje.addEventListener('wheel', alGirarRueda, { passive: false });
 
-  viewport.addEventListener('keydown', (e) => {
+  // Teclado: funciona aunque el foco esté en otro lado (un filtro, un botón), salvo mientras se escribe
+  // en un campo o hay un diálogo abierto. Así no hace falta hacer clic en la línea de tiempo primero.
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !viewport.isConnected || !viewport.offsetParent) return;
+    if (e.target.closest?.('input, select, textarea, [contenteditable], dialog[open]') || document.querySelector('dialog[open]')) return;
     if (e.key === '+' || e.key === '=') zoomCentro(1.4);
     else if (e.key === '-') zoomCentro(1 / 1.4);
     else if (e.key === 'ArrowLeft') { s.inicio -= 80 / s.px; programar(); }
@@ -381,10 +385,30 @@ export function crearTimeline(cont, cb) {
     e.preventDefault();
   });
 
+  // Que Chrome no arranque un arrastre nativo (de texto seleccionado, etc.) que se "robe" el gesto.
+  viewport.addEventListener('dragstart', (e) => e.preventDefault());
+  eje.addEventListener('dragstart', (e) => e.preventDefault());
+
+  /** Prepara la página para un arrastre propio: sin selecciones de texto y con el foco en la línea de tiempo. */
+  function tomarGesto(e) {
+    if (e.pointerType === 'mouse') e.preventDefault(); // evita selección de texto y arrastre nativo
+    getSelection()?.removeAllRanges();
+    if (document.activeElement !== viewport) viewport.focus({ preventScroll: true });
+  }
+
+  // La regla de fechas también sirve para desplazarse.
+  eje.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    tomarGesto(e);
+    s.drag = { x: e.clientX, y: e.clientY, inicio: s.inicio, scroll: viewport.scrollTop, movido: false, dias: 0, pointerId: e.pointerId, modo: 'pan', grupo: [] };
+    try { viewport.setPointerCapture(e.pointerId); } catch { /* sin captura: igual funciona dentro de la línea */ }
+  });
+
   // Arrastrar: fondo = desplazarse; elemento = moverlo; borde derecho = cambiar duración; sin mover = abrir.
   viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (e.target.closest('.zt-agregar')) { s.drag = null; return; } // el botón ＋ tiene su propio clic
+    tomarGesto(e);
     const objetivo = e.target.closest('[data-clave]');
     s.drag = {
       x: e.clientX, y: e.clientY, inicio: s.inicio, scroll: viewport.scrollTop, movido: false, dias: 0, pointerId: e.pointerId,

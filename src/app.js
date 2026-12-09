@@ -509,7 +509,8 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 $('#btn-recargar').addEventListener('click', () => cargar());
 $('#btn-conexion').addEventListener('click', abrirConexion);
 $('#btn-nuevo').addEventListener('click', () => (st.store.puedeEscribir ? abrirMilestone(null) : abrirConexion()));
-$('#filtro-responsable').addEventListener('change', (e) => { st.filtroResponsable = e.target.value; renderTodo(); });
+// Al elegir, el selector suelta el foco: así las flechas vuelven a mover la línea de tiempo en vez de cambiar el filtro.
+$('#filtro-responsable').addEventListener('change', (e) => { st.filtroResponsable = e.target.value; e.target.blur(); renderTodo(); });
 
 // Al volver a la pestaña, recargar si los datos tienen más de 30 s (otro pudo haber cambiado algo).
 document.addEventListener('visibilitychange', () => {
