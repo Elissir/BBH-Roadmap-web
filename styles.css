@@ -142,6 +142,8 @@ main { padding: 16px 20px 40px; }
 }
 .zt-controles button { padding: 4px 10px; }
 .zt-escala { margin-left: 8px; color: var(--suave); font-size: 13px; }
+.zt-detalle { display: flex; align-items: center; gap: 6px; margin-left: 12px; color: var(--suave); font-size: 13px; }
+.zt-detalle input { width: 130px; margin: 0; accent-color: var(--acento); }
 .zt-ayuda { margin-left: auto; color: var(--suave); font-size: 12px; }
 
 .zt-eje { position: relative; height: 46px; flex: none; border-bottom: 1px solid var(--borde); overflow: hidden; background: var(--panel); }

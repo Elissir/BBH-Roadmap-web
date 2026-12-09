@@ -3,6 +3,7 @@
 // - Rueda del mouse: zoom centrado en el puntero. Arrastrar el fondo: desplazarse.
 // - Un elemento con hijos se "abre" cuando ocupa al menos UMBRAL píxeles en pantalla:
 //   desde lejos se ven las fases; al acercarse aparecen sus milestones, y luego las tareas.
+//   El slider "Detalle" baja ese umbral (los hijos aparecen antes); en el máximo, todo está abierto.
 // - El eje cambia de unidad según el zoom (años → trimestres → meses → semanas → días).
 // - Arrastrar un elemento lo mueve; arrastrar su borde derecho cambia la duración.
 // - Doble clic en un hueco crea un elemento en esa fecha, dentro del bloque donde se hizo el clic.
@@ -21,6 +22,10 @@ const GAP_X = 8;     // aire entre una etiqueta recortada y el elemento siguient
 const ETIQUETA_MIN = 28; // si queda menos espacio, la etiqueta no se muestra (está en el tooltip)
 const UMBRAL = 300;  // ancho mínimo en px para que un elemento muestre su contenido…
 const UMBRAL_PANTALLA = 0.45; // …y además al menos esta fracción del ancho visible
+// Slider "Detalle" (0–100): multiplica el umbral por 10^(-DETALLE_DECADAS · valor/100), en escala
+// logarítmica para que el recorrido sea parejo; en 100 el umbral es 0 y se abre todo.
+const DETALLE_DECADAS = 2.5;
+const LS_DETALLE = 'roadmap-detalle';
 const PX_MIN = 0.12; // píxeles por día (≈ 25 años en pantalla)
 const PX_MAX = 160;
 
@@ -141,6 +146,20 @@ export function crearTimeline(cont, cb) {
   const lienzo = el('div', { class: 'zt-lienzo' });
   const eje = el('div', { class: 'zt-eje' }, ejeArriba, ejeAbajo);
   const viewport = el('div', { class: 'zt-viewport', tabindex: 0, 'aria-label': 'Línea de tiempo' }, grilla, lienzo);
+  const detalleGuardado = Number(localStorage.getItem(LS_DETALLE));
+  const sliderDetalle = el('input', {
+    type: 'range', min: 0, max: 100, step: 1,
+    value: Number.isFinite(detalleGuardado) ? Math.min(100, Math.max(0, detalleGuardado)) : 0,
+    'aria-label': 'Detalle: cuánto contenido mostrar sin acercarse',
+    oninput: () => {
+      s.detalle = Number(sliderDetalle.value);
+      localStorage.setItem(LS_DETALLE, String(s.detalle));
+      s.layout = null;
+      programar();
+    },
+    // Al soltar con el mouse, devolver el foco para que las flechas sigan moviendo la línea de tiempo.
+    onpointerup: () => sliderDetalle.blur(),
+  });
   cont.replaceChildren(
     el('div', { class: 'zt-controles' },
       boton('−', 'Alejar', () => zoomCentro(1 / 1.6)),
@@ -148,6 +167,8 @@ export function crearTimeline(cont, cb) {
       boton('Hoy', 'Ir a hoy', irAHoy),
       boton('Ver todo', 'Ajustar el zoom para ver todo', verTodo),
       lblEscala,
+      el('label', { class: 'zt-detalle', title: 'Más detalle: los elementos muestran su contenido con menos zoom. Al máximo, todo abierto.' },
+        'Detalle', sliderDetalle),
       el('span', { class: 'zt-ayuda' }, 'Rueda: zoom · Arrastrar el fondo: moverse · Doble clic en un hueco: crear')),
     eje,
     viewport,
@@ -158,8 +179,12 @@ export function crearTimeline(cont, cb) {
     raices: [], items: new Map(), nodos: new Map(), editable: false, resaltar: () => true,
     px: 3, inicio: aDia(hoy()) - 120, // vista: píxeles por día y primer día visible (fraccionario)
     layout: null, layoutPx: 0, ajustado: false, bloques: [], raf: 0, drag: null,
+    detalle: Number(sliderDetalle.value),
   };
   const ancho = () => viewport.clientWidth;
+  /** Ancho en px a partir del cual un elemento con hijos se abre (depende del slider "Detalle"). */
+  const umbral = () => (s.detalle >= 100 ? 0
+    : Math.max(UMBRAL, ancho() * UMBRAL_PANTALLA) * 10 ** (-DETALLE_DECADAS * s.detalle / 100));
   const programar = () => { if (!s.raf) s.raf = requestAnimationFrame(() => { s.raf = 0; dibujar(); }); };
 
   // ---------- medición (depende solo del zoom, no de la posición)
@@ -175,7 +200,7 @@ export function crearTimeline(cont, cb) {
       return { nodo, hito: true, c, inicioPx: c - 10, x0: c - 10, x1: c + 14 + tw, h: BAR_H };
     }
     // Se abre cuando ocupa una buena parte de la pantalla: desde lejos solo se ven las fases.
-    const abierto = nodo.hijos.length > 0 && b - a >= Math.max(UMBRAL, ancho() * UMBRAL_PANTALLA);
+    const abierto = nodo.hijos.length > 0 && b - a >= umbral();
     if (!abierto) {
       const dentro = b - a >= tw + 20 + (nodo.hijos.length ? 30 : 0);
       return { nodo, a, b, dentro, inicioPx: a, x0: a, x1: dentro ? b : b + 6 + tw, h: BAR_H };
@@ -541,7 +566,7 @@ export function crearTimeline(cont, cb) {
         const anchoPropio = (aDia(finEfectivo(d)) + 1 - aDia(d.inicio)) * s.px;
         const [d0, d1] = rango(padre);
         const visible = (d0 - s.inicio) * s.px >= 0 && (d1 - s.inicio) * s.px <= W;
-        if (anchoPropio < Math.max(UMBRAL, W * UMBRAL_PANTALLA) || !visible) {
+        if (anchoPropio < umbral() || !visible) {
           s.px = limitar((W * 0.8) / Math.max(d1 - d0, 1));
           s.inicio = d0 - (W * 0.1) / s.px;
         }
