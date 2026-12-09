@@ -7,7 +7,7 @@
 // - Arrastrar un elemento lo mueve; arrastrar su borde derecho cambia la duración.
 // - Doble clic en un hueco crea un elemento en esa fecha, dentro del bloque donde se hizo el clic.
 import { ESTADOS, esHito, finEfectivo, hoy } from './milestone.js';
-import { el } from './dom.js';
+import { el, sincronizar } from './dom.js';
 
 const DIA = 86400000;
 export const aDia = (f) => Math.round(Date.parse(f + 'T00:00:00Z') / DIA);
@@ -212,7 +212,12 @@ export function crearTimeline(cont, cb) {
     const alto = Math.max(y + PAD, viewport.clientHeight);
     lienzo.style.height = `${alto}px`;
     grilla.style.height = `${alto}px`;
-    lienzo.replaceChildren(frag);
+    if (!s.raices.length) {
+      frag.append(el('p', { class: 'vacio' }, s.editable
+        ? 'Todavía no hay nada. Haz doble clic en la línea de tiempo o usa "+ Nuevo".'
+        : 'No hay elementos para mostrar.'));
+    }
+    sincronizar(lienzo, [...frag.childNodes]); // reutiliza nodos: ver el comentario en dom.js
     if (s.desplazarA) { // asegurar que el elemento recién creado quede a la vista (verticalmente)
       const nuevo = lienzo.querySelector(`[data-clave="${CSS.escape(s.desplazarA)}"]`);
       if (nuevo) {
@@ -220,11 +225,6 @@ export function crearTimeline(cont, cb) {
         if (top < viewport.scrollTop || top > viewport.scrollTop + viewport.clientHeight - 60) viewport.scrollTop = top - 80;
       }
       s.desplazarA = null;
-    }
-    if (!s.raices.length) {
-      lienzo.append(el('p', { class: 'vacio' }, s.editable
-        ? 'Todavía no hay nada. Haz doble clic en la línea de tiempo o usa "+ Nuevo".'
-        : 'No hay elementos para mostrar.'));
     }
   }
 
@@ -255,9 +255,9 @@ export function crearTimeline(cont, cb) {
       lineas.push(el('div', { class: 'zt-hoy', style: `left:${xh}px` }));
       abajo.push(el('div', { class: 'zt-hoy-marca', style: `left:${xh}px` }, 'hoy'));
     }
-    ejeAbajo.replaceChildren(...abajo);
-    ejeArriba.replaceChildren(...arriba);
-    grilla.replaceChildren(...lineas);
+    sincronizar(ejeAbajo, abajo);
+    sincronizar(ejeArriba, arriba);
+    sincronizar(grilla, lineas);
     lblEscala.textContent = `Escala: ${esc.nombre}`;
   }
 
@@ -289,7 +289,7 @@ export function crearTimeline(cont, cb) {
     // ＋ : crear un elemento adentro de este (aparece al pasar el mouse)
     s.editable && c1 - c0 >= 40 ? el('button', {
       type: 'button', class: 'zt-agregar', title: `Agregar adentro de "${d.titulo}"`, 'aria-label': `Agregar adentro de ${d.titulo}`,
-      onclick: (e) => { e.stopPropagation(); cb.onAgregarHijo(item); },
+      // el clic se maneja por delegación en el viewport (los nodos se reutilizan entre cuadros)
     }, '＋') : null,
     s.editable && sx0 >= c0 ? el('span', { class: 'zt-asa zt-asa-izq', title: 'Arrastrar para cambiar el inicio' }) : null,
     s.editable && sx1 <= c1 ? el('span', { class: 'zt-asa', title: 'Arrastrar para cambiar el fin' }) : null);
@@ -383,6 +383,15 @@ export function crearTimeline(cont, cb) {
     else if (e.key === 'ArrowRight') { s.inicio += 80 / s.px; programar(); }
     else return;
     e.preventDefault();
+  });
+
+  // Botón ＋ (por delegación: los nodos se reutilizan entre cuadros y no llevan manejadores propios).
+  viewport.addEventListener('click', (e) => {
+    const boton = e.target.closest('.zt-agregar');
+    if (!boton) return;
+    e.stopPropagation();
+    const item = s.items.get(boton.closest('[data-clave]')?.dataset.clave);
+    if (item) cb.onAgregarHijo(item);
   });
 
   // Que Chrome no arranque un arrastre nativo (de texto seleccionado, etc.) que se "robe" el gesto.
