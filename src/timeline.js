@@ -304,10 +304,14 @@ export function crearTimeline(cont, cb) {
 
     const sx0 = m.a - off; const sx1 = m.b - off;
     const c0 = Math.max(sx0, -4); const c1 = Math.min(sx1, W + 4); // recortar a la pantalla: el texto queda visible
+    // En progreso: la barra se rellena desde su inicio hasta la línea de "hoy" (tiempo transcurrido, no avance real).
+    const avance = d.estado === 'en-progreso'
+      ? Math.max(0, Math.min(c1 - c0, (aDia(hoy()) + 0.5) * s.px - off - c0))
+      : 0;
     const barra = (cls, h, conTexto, extra) => el('div', {
       ...comun,
       class: `${cls} ${clases}${sx0 < c0 ? ' cortada-izq' : ''}${sx1 > c1 ? ' cortada-der' : ''}${c1 - c0 < 60 ? ' angosta' : ''}`,
-      style: `left:${c0}px;top:${y}px;width:${c1 - c0}px;height:${h}px;--c:${color}`,
+      style: `left:${c0}px;top:${y}px;width:${c1 - c0}px;height:${h}px;--c:${color};--avance:${avance}px`,
     }, el('span', { class: 'zt-texto' }, conTexto ? textoDe(d) : ''), extra,
     // ＋ : crear un elemento adentro de este (aparece al pasar el mouse)
     s.editable && c1 - c0 >= 40 ? el('button', {

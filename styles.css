@@ -109,7 +109,7 @@ body.cargando #btn-recargar { animation: girar 0.8s linear infinite; }
 .chip { border-radius: 999px; padding: 3px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .muestra { width: 14px; height: 10px; border-radius: 3px; --c: #64748b; background: var(--c); }
 .muestra.estado-pendiente { background: transparent; outline: 1.5px dashed var(--c); outline-offset: -1.5px; }
-.muestra.estado-en-progreso { background: repeating-linear-gradient(-45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 55%, #000) 3px 6px); }
+.muestra.estado-en-progreso { background: linear-gradient(90deg, var(--c) 0 50%, transparent 50%); outline: 1.5px solid var(--c); outline-offset: -1.5px; }
 .muestra.estado-hecho { background: color-mix(in srgb, var(--c) 30%, var(--panel)); }
 .filtros-titulo { font-weight: 600; }
 .chip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
@@ -200,14 +200,16 @@ main { padding: 16px 20px 40px; }
 .zt-barra:hover, .zt-cabecera:hover { filter: brightness(1.08); }
 
 /* Codificación del estado (el color es del nivel de jerarquía; el estado cambia el relleno):
-   pendiente = hueco con borde punteado (provisorio), en progreso = rayado (lo más vivo),
-   hecho = relleno apagado y texto gris (queda de fondo). */
+   pendiente = hueco con borde punteado (provisorio), en progreso = contorno lleno, relleno sólido
+   hasta "hoy" (--avance, lo calcula timeline.js) y hueco lo que falta, hecho = relleno apagado y
+   texto gris (queda de fondo). */
 .zt-barra.estado-pendiente, .zt-cabecera.estado-pendiente {
   background: color-mix(in srgb, var(--c) 6%, var(--panel)); color: var(--texto);
   outline: 1.5px dashed var(--c); outline-offset: -1.5px;
 }
 .zt-barra.estado-en-progreso, .zt-cabecera.estado-en-progreso {
-  background: repeating-linear-gradient(-45deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 65%, #000) 7px 14px);
+  background: linear-gradient(90deg, var(--c) 0 var(--avance, 0px), color-mix(in srgb, var(--c) 10%, var(--panel)) var(--avance, 0px));
+  color: var(--texto); outline: 1.5px solid var(--c); outline-offset: -1.5px;
 }
 .zt-barra.estado-hecho, .zt-cabecera.estado-hecho {
   background: color-mix(in srgb, var(--c) 30%, var(--panel)); color: var(--suave);
@@ -224,7 +226,6 @@ main { padding: 16px 20px 40px; }
 }
 .zt-rombo { width: 13px; height: 13px; flex: none; transform: rotate(45deg); border-radius: 2px; background: var(--c); }
 .zt-hito.estado-pendiente .zt-rombo { background: var(--panel); outline: 2px dashed var(--c); outline-offset: -2px; }
-.zt-hito.estado-en-progreso .zt-rombo { background: repeating-linear-gradient(-45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 55%, #000) 3px 6px); }
 .zt-hito.estado-hecho .zt-rombo { background: color-mix(in srgb, var(--c) 30%, var(--panel)); }
 .zt-hito.estado-hecho .zt-texto { color: var(--suave); }
 .zt-hito:hover .zt-rombo { transform: rotate(45deg) scale(1.2); }
