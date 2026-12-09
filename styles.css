@@ -199,7 +199,7 @@ main { padding: 16px 20px 40px; }
 .zt-barra.angosta, .zt-cabecera.angosta { padding: 0 4px; }
 .zt-barra:hover, .zt-cabecera:hover { filter: brightness(1.08); }
 
-/* Codificación del estado (el color es de la fase; el estado cambia el relleno) */
+/* Codificación del estado (el color es del nivel de jerarquía; el estado cambia el relleno) */
 .zt-barra.estado-pendiente, .zt-cabecera.estado-pendiente {
   background: color-mix(in srgb, var(--c) 16%, var(--panel)); color: var(--texto);
   box-shadow: inset 0 0 0 1.5px var(--c);

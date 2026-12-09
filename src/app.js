@@ -11,8 +11,9 @@ const LS_CONFIG = 'roadmap-config';
 const LS_TOKEN = 'roadmap-token';
 const $ = (sel) => document.querySelector(sel);
 
-// Un color por cada elemento de primer nivel (fase); sus hijos lo heredan.
-const PALETA = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#4d7c0f', '#0891b2', '#b45309'];
+// Un color por nivel de la jerarquía (profundidad), para distinguir de un vistazo padres de hijos.
+// Niveles contiguos con tonos bien distintos; más allá del último, la paleta se repite.
+const PALETA = ['#2563eb', '#0d9488', '#7c3aed', '#ea580c', '#db2777', '#4d7c0f', '#0891b2', '#b45309'];
 
 // ---------------------------------------------------------------- configuración
 
@@ -68,12 +69,12 @@ function construirArbol(items) {
     else raices.push(nodo);
   }
   const porFecha = (a, b) => a.item.data.inicio.localeCompare(b.item.data.inicio) || a.clave.localeCompare(b.clave);
-  const pintar = (nodo, color, prof) => {
-    nodo.color = color;
+  const pintar = (nodo, prof) => {
+    nodo.color = PALETA[prof % PALETA.length];
     nodo.prof = prof;
-    nodo.hijos.sort(porFecha).forEach((h) => pintar(h, color, prof + 1));
+    nodo.hijos.sort(porFecha).forEach((h) => pintar(h, prof + 1));
   };
-  raices.sort(porFecha).forEach((r, i) => pintar(r, PALETA[i % PALETA.length], 0));
+  raices.sort(porFecha).forEach((r) => pintar(r, 0));
   return { raices, nodos, advertencias };
 }
 
