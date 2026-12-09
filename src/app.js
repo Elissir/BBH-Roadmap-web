@@ -11,9 +11,12 @@ const LS_CONFIG = 'roadmap-config';
 const LS_TOKEN = 'roadmap-token';
 const $ = (sel) => document.querySelector(sel);
 
-// Un color por nivel de la jerarquía (profundidad), para distinguir de un vistazo padres de hijos.
-// Niveles contiguos con tonos bien distintos; más allá del último, la paleta se repite.
-const PALETA = ['#2563eb', '#0d9488', '#7c3aed', '#ea580c', '#db2777', '#4d7c0f', '#0891b2', '#b45309'];
+// Color por nivel de la jerarquía: cada nivel corre el tono un poco respecto de su padre, así lo de
+// adentro se lee como "pariente" del de afuera pero se nota que es otro nivel. OKLCH mantiene el
+// brillo parejo entre tonos (el texto blanco se lee igual en todos).
+const TONO_BASE = 255;  // azul
+const TONO_PASO = 28;   // grados por nivel: azul → índigo → violeta → magenta → rosa…
+const colorDeNivel = (prof) => `oklch(0.58 0.17 ${(TONO_BASE + prof * TONO_PASO) % 360})`;
 
 // ---------------------------------------------------------------- configuración
 
@@ -70,7 +73,7 @@ function construirArbol(items) {
   }
   const porFecha = (a, b) => a.item.data.inicio.localeCompare(b.item.data.inicio) || a.clave.localeCompare(b.clave);
   const pintar = (nodo, prof) => {
-    nodo.color = PALETA[prof % PALETA.length];
+    nodo.color = colorDeNivel(prof);
     nodo.prof = prof;
     nodo.hijos.sort(porFecha).forEach((h) => pintar(h, prof + 1));
   };
