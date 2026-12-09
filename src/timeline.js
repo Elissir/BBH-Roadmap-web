@@ -19,6 +19,7 @@ const HDR_H = 24;    // alto de la cabecera de un bloque abierto
 const GAP_Y = 6;     // separación vertical entre filas
 const PAD = 8;       // relleno inferior de un bloque abierto
 const GAP_X = 8;     // aire entre una etiqueta recortada y el elemento siguiente
+const SEPARACION = 1.5; // px que se recorta cada lado de una barra: 3 px de aire entre contiguas
 const ETIQUETA_MIN = 28; // si queda menos espacio, la etiqueta no se muestra (está en el tooltip)
 const UMBRAL = 300;  // ancho mínimo en px para que un elemento muestre su contenido…
 const UMBRAL_PANTALLA = 0.45; // …y además al menos esta fracción del ancho visible
@@ -302,7 +303,10 @@ export function crearTimeline(cont, cb) {
       return;
     }
 
-    const sx0 = m.a - off; const sx1 = m.b - off;
+    // Cada barra se dibuja un poco más angosta que su rango, para que dos elementos contiguos
+    // (uno termina el día antes de que empiece el otro) no se fundan en una sola barra.
+    const sep = Math.min(SEPARACION, (m.b - m.a) / 4);
+    const sx0 = m.a - off + sep; const sx1 = m.b - off - sep;
     const c0 = Math.max(sx0, -4); const c1 = Math.min(sx1, W + 4); // recortar a la pantalla: el texto queda visible
     // En progreso: la barra se rellena desde su inicio hasta la línea de "hoy" (tiempo transcurrido, no avance real).
     const avance = d.estado === 'en-progreso'
