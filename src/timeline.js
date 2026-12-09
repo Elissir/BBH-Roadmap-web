@@ -201,10 +201,8 @@ export function crearTimeline(cont, cb) {
     }
     // Se abre cuando ocupa una buena parte de la pantalla: desde lejos solo se ven las fases.
     const abierto = nodo.hijos.length > 0 && b - a >= umbral();
-    if (!abierto) {
-      const dentro = b - a >= tw + 20 + (nodo.hijos.length ? 30 : 0);
-      return { nodo, a, b, dentro, inicioPx: a, x0: a, x1: dentro ? b : b + 6 + tw, h: BAR_H };
-    }
+    // El nombre va siempre dentro de la barra (recortado si no entra), así que ocupa solo su rango.
+    if (!abierto) return { nodo, a, b, inicioPx: a, x0: a, x1: b, h: BAR_H };
     const filas = empaquetar(nodo.hijos.map(medir));
     const todos = filas.flatMap((f) => f.items);
     return {
@@ -308,7 +306,7 @@ export function crearTimeline(cont, cb) {
     const c0 = Math.max(sx0, -4); const c1 = Math.min(sx1, W + 4); // recortar a la pantalla: el texto queda visible
     const barra = (cls, h, conTexto, extra) => el('div', {
       ...comun,
-      class: `${cls} ${clases}${sx0 < c0 ? ' cortada-izq' : ''}${sx1 > c1 ? ' cortada-der' : ''}`,
+      class: `${cls} ${clases}${sx0 < c0 ? ' cortada-izq' : ''}${sx1 > c1 ? ' cortada-der' : ''}${c1 - c0 < 60 ? ' angosta' : ''}`,
       style: `left:${c0}px;top:${y}px;width:${c1 - c0}px;height:${h}px;--c:${color}`,
     }, el('span', { class: 'zt-texto' }, conTexto ? textoDe(d) : ''), extra,
     // ＋ : crear un elemento adentro de este (aparece al pasar el mouse)
@@ -336,18 +334,9 @@ export function crearTimeline(cont, cb) {
     const contador = hijos.length
       ? el('span', { class: 'zt-mas', title: `Contiene ${hijos.length} elemento(s): acércate para verlos` }, `+${hijos.length}`)
       : null;
-    // ¿Dónde va el nombre? Adentro si entra; si no, a la derecha si ahí entra completo;
-    // si tampoco, adentro recortado con "…" (si la barra tiene un ancho razonable) o afuera recortado.
-    const espacio = limite - m.b - 6 - GAP_X;
-    const anchoBarra = m.b - m.a;
-    const afueraEntero = espacio >= anchoTexto(textoDe(d)) + (hijos.length ? 30 : 0);
-    const adentro = m.dentro || (!afueraEntero && anchoBarra >= 44);
-    if (c1 > c0) frag.append(barra('zt-barra', BAR_H, adentro, adentro && anchoBarra >= 90 ? contador : null));
-    if (!adentro && sx1 + 6 < W && espacio >= ETIQUETA_MIN) {
-      frag.append(el('div', {
-        ...comun, class: `zt-afuera${s.resaltar(item) ? '' : ' atenuado'}`, style: `left:${sx1 + 6}px;top:${y}px;max-width:${espacio}px`,
-      }, el('span', { class: 'zt-texto' }, textoDe(d)), contador));
-    }
+    // El nombre va siempre adentro de la barra, nunca afuera: si no entra, se ven las primeras letras
+    // que entran (el nombre completo está en el tooltip).
+    if (c1 > c0) frag.append(barra('zt-barra', BAR_H, true, m.b - m.a >= 90 ? contador : null));
   }
 
   // ---------- navegación

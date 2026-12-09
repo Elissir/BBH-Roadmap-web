@@ -194,6 +194,9 @@ main { padding: 16px 20px 40px; }
 .zt-barra.cortada-izq, .zt-cabecera.cortada-izq { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .zt-barra.cortada-der, .zt-cabecera.cortada-der { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .zt-texto { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* En las barras el nombre nunca sale de la cápsula: si no entra, se ven las primeras letras que entran. */
+.zt-barra .zt-texto, .zt-cabecera .zt-texto { text-overflow: clip; }
+.zt-barra.angosta, .zt-cabecera.angosta { padding: 0 4px; }
 .zt-barra:hover, .zt-cabecera:hover { filter: brightness(1.08); }
 
 /* Codificación del estado (el color es de la fase; el estado cambia el relleno) */
@@ -212,11 +215,6 @@ main { padding: 16px 20px 40px; }
 .zt-mas {
   flex: none; margin-left: auto; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
   background: rgb(0 0 0 / .18); line-height: 17px;
-}
-.zt-afuera .zt-mas { margin-left: 6px; background: var(--hover); color: var(--suave); }
-.zt-afuera {
-  position: absolute; height: 26px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500;
-  white-space: nowrap; cursor: pointer; color: var(--texto); overflow: hidden;
 }
 
 .zt-hito {
