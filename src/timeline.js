@@ -236,8 +236,11 @@ export function crearTimeline(cont, cb) {
 
     for (const t of ticks(esc.abajo, s.inicio, d1)) {
       const w = (siguiente(t, esc.abajo) - t) * s.px;
-      abajo.push(el('div', { class: 'zt-tick', style: `left:${x(t)}px;width:${w}px` }, etiqueta(t, esc.abajo, w)));
-      lineas.push(el('div', { class: 'zt-linea', style: `left:${x(t)}px` }));
+      const dds = esc.abajo === 'dia' ? new Date(t * DIA).getUTCDay() : -1; // 0 = domingo, 1 = lunes, 6 = sábado
+      const tipo = dds === 1 ? ' lunes' : dds === 0 || dds === 6 ? ' finde' : '';
+      abajo.push(el('div', { class: `zt-tick${tipo}`, style: `left:${x(t)}px;width:${w}px` }, etiqueta(t, esc.abajo, w)));
+      const semana = esc.abajo === 'semana' || dds === 1; // la línea de cada semana es intermedia
+      lineas.push(el('div', { class: `zt-linea${semana ? ' semana' : ''}`, style: `left:${x(t)}px` }));
     }
     if (esc.arriba) {
       for (const t of ticks(esc.arriba, s.inicio, d1)) {

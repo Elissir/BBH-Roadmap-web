@@ -4,6 +4,8 @@
   --texto: #1c2330;
   --suave: #5f6b7d;
   --borde: #dfe3ea;
+  --linea-semana: #cdd3dd;   /* separación entre semanas */
+  --linea-fuerte: #b4bccb;   /* separación entre meses (o años) */
   --hover: #eef1f5;
   --acento: #2563eb;
   --peligro: #dc2626;
@@ -19,6 +21,8 @@
     --texto: #e6e9ef;
     --suave: #9aa4b4;
     --borde: #2a313c;
+    --linea-semana: #3a4352;
+    --linea-fuerte: #4f5a6b;
     --hover: #20262f;
     --acento: #4f8cff;
     color-scheme: dark;
@@ -146,7 +150,7 @@ main { padding: 16px 20px 40px; }
 .zt-eje-abajo { top: 22px; height: 24px; }
 .zt-tick-arriba {
   position: absolute; top: 0; height: 22px; padding: 3px 8px; font-weight: 600; font-size: 12.5px;
-  white-space: nowrap; overflow: hidden; border-left: 1px solid var(--borde);
+  white-space: nowrap; overflow: hidden; border-left: 1px solid var(--linea-fuerte);
 }
 .zt-tick-arriba::first-letter { text-transform: uppercase; }
 .zt-tick {
@@ -165,7 +169,8 @@ main { padding: 16px 20px 40px; }
 .zt-viewport.desplazando { cursor: grabbing; }
 .zt-grilla { position: absolute; inset: 0 0 auto 0; pointer-events: none; }
 .zt-linea { position: absolute; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--borde) 55%, transparent); }
-.zt-linea.fuerte { border-left-color: var(--borde); }
+.zt-linea.semana { border-left-color: var(--linea-semana); }
+.zt-linea.fuerte { border-left-color: var(--linea-fuerte); }
 .zt-hoy { position: absolute; top: 0; bottom: 0; border-left: 2px solid #f59e0b; z-index: 1; }
 .zt-lienzo { position: relative; }
 .zt-lienzo .vacio { position: absolute; inset: 40px 0 auto; }
@@ -319,3 +324,11 @@ dialog input:disabled, dialog select:disabled, dialog textarea:disabled { opacit
 /* Elemento recién creado: unos pulsos para encontrarlo */
 .recien, .zt-hito.recien .zt-rombo { animation: pulso-recien .8s ease-in-out 3; }
 @keyframes pulso-recien { 50% { box-shadow: 0 0 0 4px #f59e0b, 0 0 18px #f59e0b; } }
+
+/* Regla en escala de días: lunes más claro, fin de semana más oscuro */
+.zt-tick.lunes { background: color-mix(in srgb, var(--texto) 10%, var(--panel)); color: var(--texto); font-weight: 600; }
+.zt-tick.finde { background: color-mix(in srgb, #000 45%, var(--panel)); color: color-mix(in srgb, var(--suave) 60%, var(--panel)); }
+@media (prefers-color-scheme: light) {
+  .zt-tick.lunes { background: var(--panel); }
+  .zt-tick.finde { background: color-mix(in srgb, #000 7%, var(--panel)); }
+}
