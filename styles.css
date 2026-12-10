@@ -163,6 +163,15 @@ main { padding: 16px 20px 40px; }
   position: absolute; top: 4px; transform: translateX(-50%); padding: 0 6px; border-radius: 999px;
   background: #f59e0b; color: #1c2330; font-size: 11px; font-weight: 700; line-height: 16px;
 }
+/* Hito: su nombre en la regla (clic = abrir) y una línea que cruza toda la línea de tiempo. */
+.zt-hito-marca {
+  position: absolute; top: 4px; transform: translateX(-50%); padding: 0 7px; border-radius: 999px; z-index: 1;
+  max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+  background: var(--c); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px;
+}
+.zt-hito-marca.estado-pendiente { background: var(--panel); color: var(--texto); outline: 1.5px dashed var(--c); outline-offset: -1.5px; }
+.zt-hito-marca.estado-hecho { background: color-mix(in srgb, var(--c) 30%, var(--panel)); color: var(--suave); }
+.zt-hito-marca:hover { filter: brightness(1.12); }
 
 .zt-viewport {
   position: relative; flex: 1; overflow-x: hidden; overflow-y: auto;
@@ -175,6 +184,9 @@ main { padding: 16px 20px 40px; }
 .zt-linea.semana { border-left-color: var(--linea-semana); }
 .zt-linea.fuerte { border-left-color: var(--linea-fuerte); }
 .zt-hoy { position: absolute; top: 0; bottom: 0; border-left: 2px solid #f59e0b; z-index: 1; }
+.zt-hito-linea { position: absolute; top: 0; bottom: 0; margin-left: -1px; border-left: 2px solid var(--c); z-index: 1; }
+.zt-hito-linea.estado-pendiente { border-left-style: dashed; }
+.zt-hito-linea.estado-hecho { border-left-color: color-mix(in srgb, var(--c) 40%, transparent); }
 .zt-lienzo { position: relative; }
 .zt-lienzo .vacio { position: absolute; inset: 40px 0 auto; }
 
@@ -220,15 +232,6 @@ main { padding: 16px 20px 40px; }
   background: rgb(0 0 0 / .18); line-height: 17px;
 }
 
-.zt-hito {
-  position: absolute; height: 26px; display: flex; align-items: center; gap: 8px;
-  transform: translateX(-7px); white-space: nowrap; cursor: pointer; font-size: 12.5px; font-weight: 500;
-}
-.zt-rombo { width: 13px; height: 13px; flex: none; transform: rotate(45deg); border-radius: 2px; background: var(--c); }
-.zt-hito.estado-pendiente .zt-rombo { background: var(--panel); outline: 2px dashed var(--c); outline-offset: -2px; }
-.zt-hito.estado-hecho .zt-rombo { background: color-mix(in srgb, var(--c) 30%, var(--panel)); }
-.zt-hito.estado-hecho .zt-texto { color: var(--suave); }
-.zt-hito:hover .zt-rombo { transform: rotate(45deg) scale(1.2); }
 
 /* Asa para cambiar la duración */
 .zt-asa { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
@@ -326,7 +329,7 @@ dialog input:disabled, dialog select:disabled, dialog textarea:disabled { opacit
 .arrastrado .zt-agregar, .zt-viewport.arrastrando .zt-agregar { display: none; }
 
 /* Elemento recién creado: unos pulsos para encontrarlo */
-.recien, .zt-hito.recien .zt-rombo { animation: pulso-recien .8s ease-in-out 3; }
+.recien { animation: pulso-recien .8s ease-in-out 3; }
 @keyframes pulso-recien { 50% { box-shadow: 0 0 0 4px #f59e0b, 0 0 18px #f59e0b; } }
 
 /* Regla en escala de días: lunes más claro, fin de semana más oscuro */

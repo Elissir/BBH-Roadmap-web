@@ -18,9 +18,7 @@ const BAR_H = 26;    // alto de una barra
 const HDR_H = 24;    // alto de la cabecera de un bloque abierto
 const GAP_Y = 6;     // separación vertical entre filas
 const PAD = 8;       // relleno inferior de un bloque abierto
-const GAP_X = 8;     // aire entre una etiqueta recortada y el elemento siguiente
 const SEPARACION = 1.5; // px que se recorta cada lado de una barra: 3 px de aire entre contiguas
-const ETIQUETA_MIN = 28; // si queda menos espacio, la etiqueta no se muestra (está en el tooltip)
 const UMBRAL = 300;  // ancho mínimo en px para que un elemento muestre su contenido…
 const UMBRAL_PANTALLA = 0.45; // …y además al menos esta fracción del ancho visible
 // Slider "Detalle" (0–100): multiplica el umbral por 10^(-DETALLE_DECADAS · valor/100), en escala
@@ -86,6 +84,12 @@ function ticks(unidad, d0, d1) {
   return out;
 }
 
+const tituloDe = (d) => `${d.titulo}\n${d.inicio}${esHito(d) ? '' : ` → ${d.fin}`} · ${ESTADOS[d.estado].label}`
+  + `${d.responsable ? ` · ${d.responsable}` : ''}${d.descripcion ? `\n${d.descripcion}` : ''}`;
+
+/** Los elementos que se dibujan como barra (todo menos los hitos, que son líneas verticales). */
+const conBarra = (nodos) => nodos.filter((n) => !esHito(n.item.data));
+
 const textoDe = (d) => (d.estado === 'hecho' ? '✓ ' : '') + d.titulo;
 
 /** Rango de días [d0, d1) que ocupa un elemento junto con todo lo que contiene. */
@@ -101,8 +105,7 @@ function rango(nodo) {
 
 /**
  * Reparte elementos en filas: dos elementos comparten fila si no se pisan en el tiempo.
- * Depende solo de las fechas, así que las filas no cambian al hacer zoom. Luego anota en cada
- * elemento dónde empieza el siguiente de su fila (`limite`), para recortar su etiqueta si no entra.
+ * Depende solo de las fechas, así que las filas no cambian al hacer zoom.
  */
 function empaquetar(medidas) {
   const filas = [];
@@ -115,9 +118,6 @@ function empaquetar(medidas) {
     fila.fin = d1;
     fila.h = Math.max(fila.h, m.h);
   }
-  for (const fila of filas) {
-    fila.items.forEach((m, i) => { m.limite = fila.items[i + 1]?.inicioPx ?? Infinity; });
-  }
   return filas;
 }
 
@@ -128,16 +128,6 @@ const altoFilas = (filas) => filas.reduce((s, f) => s + f.h, 0) + GAP_Y * Math.m
  * @param cb       { onAbrir(item), onCrear({inicio, padre}), onAgregarHijo(item), onMover(item, nuevaData, { modo: 'mover' | 'inicio' | 'fin', dias }) }
  */
 export function crearTimeline(cont, cb) {
-  const medidor = document.createElement('canvas').getContext('2d');
-  const anchos = new Map();
-  const anchoTexto = (t) => {
-    if (!anchos.has(t)) {
-      medidor.font = '500 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-      anchos.set(t, Math.ceil(medidor.measureText(t).width));
-    }
-    return anchos.get(t);
-  };
-
   // ---------- DOM
   const boton = (texto, titulo, fn) => el('button', { type: 'button', title: titulo, 'aria-label': titulo, onclick: fn }, texto);
   const lblEscala = el('span', { class: 'zt-escala' });
@@ -194,17 +184,14 @@ export function crearTimeline(cont, cb) {
     const px = s.px;
     const a = aDia(d.inicio) * px;
     const b = (aDia(finEfectivo(d)) + 1) * px;
-    const tw = anchoTexto(textoDe(d));
     // x0/x1: lo que ocupa en pantalla (para no dibujar lo que queda fuera); inicioPx: dónde empieza.
-    if (esHito(d)) {
-      const c = (a + b) / 2;
-      return { nodo, hito: true, c, inicioPx: c - 10, x0: c - 10, x1: c + 14 + tw, h: BAR_H };
-    }
     // Se abre cuando ocupa una buena parte de la pantalla: desde lejos solo se ven las fases.
-    const abierto = nodo.hijos.length > 0 && b - a >= umbral();
+    // Los hitos no ocupan fila: se dibujan como líneas verticales (ver dibujarEje).
+    const hijos = conBarra(nodo.hijos);
+    const abierto = hijos.length > 0 && b - a >= umbral();
     // El nombre va siempre dentro de la barra (recortado si no entra), así que ocupa solo su rango.
     if (!abierto) return { nodo, a, b, inicioPx: a, x0: a, x1: b, h: BAR_H };
-    const filas = empaquetar(nodo.hijos.map(medir));
+    const filas = empaquetar(hijos.map(medir));
     const todos = filas.flatMap((f) => f.items);
     return {
       nodo, a, b, abierto: true, filas, inicioPx: Math.min(a, ...todos.map((m) => m.inicioPx)),
@@ -219,7 +206,7 @@ export function crearTimeline(cont, cb) {
     const W = ancho();
     if (!W) return;
     if (!s.layout || s.layoutPx !== s.px || s.layoutW !== W) {
-      s.layout = empaquetar(s.raices.map(medir));
+      s.layout = empaquetar(conBarra(s.raices).map(medir));
       s.layoutPx = s.px;
       s.layoutW = W;
     }
@@ -274,6 +261,18 @@ export function crearTimeline(cont, cb) {
         lineas.push(el('div', { class: 'zt-linea fuerte', style: `left:${xi}px` }));
       }
     }
+    // Hitos (sin fecha de fin): una línea que cruza toda la línea de tiempo, como "hoy", con su nombre
+    // en la regla. Se ven siempre, aunque su padre esté cerrado: son fechas clave.
+    for (const n of s.nodos.values()) {
+      const d = n.item.data;
+      if (!esHito(d)) continue;
+      const xm = x(aDia(d.inicio) + 0.5);
+      if (xm < 0 || xm > W) continue;
+      const clases = `estado-${d.estado}${s.resaltar(n.item) ? '' : ' atenuado'}${n.clave === s.recien ? ' recien' : ''}`;
+      lineas.push(el('div', { class: `zt-hito-linea ${clases}`, 'data-hito': n.clave, style: `left:${xm}px;--c:${n.color}` }));
+      abajo.push(el('div', { class: `zt-hito-marca ${clases}`, 'data-clave': n.clave, title: tituloDe(d), style: `left:${xm}px;--c:${n.color}` },
+        textoDe(d)));
+    }
     const xh = x(aDia(hoy()) + 0.5);
     if (xh >= 0 && xh <= W) {
       lineas.push(el('div', { class: 'zt-hoy', style: `left:${xh}px` }));
@@ -285,23 +284,12 @@ export function crearTimeline(cont, cb) {
     lblEscala.textContent = `Escala: ${esc.nombre}`;
   }
 
-  // limPadre: dónde empieza el elemento que sigue al padre en su fila (las etiquetas de adentro no lo pisan).
-  function dibujarNodo(m, y, prof, frag, off, W, limPadre = Infinity) {
-    const limite = Math.min(m.limite, limPadre);
+  function dibujarNodo(m, y, prof, frag, off, W) {
     if (m.x1 - off < -40 || m.x0 - off > W + 40) return; // fuera de pantalla
     const { item, color, hijos } = m.nodo;
     const d = item.data;
     const clases = `estado-${d.estado}${s.resaltar(item) ? '' : ' atenuado'}${m.nodo.clave === s.recien ? ' recien' : ''}`;
-    const titulo = `${d.titulo}\n${d.inicio}${esHito(d) ? '' : ` → ${d.fin}`} · ${ESTADOS[d.estado].label}${d.responsable ? ` · ${d.responsable}` : ''}${d.descripcion ? `\n${d.descripcion}` : ''}`;
-    const comun = { 'data-clave': m.nodo.clave, title: titulo };
-
-    if (m.hito) {
-      const espacio = limite - (m.c + 14) - GAP_X;
-      frag.append(el('div', { ...comun, class: `zt-hito ${clases}`, style: `left:${m.c - off}px;top:${y}px;--c:${color}` },
-        el('span', { class: 'zt-rombo' }),
-        espacio >= ETIQUETA_MIN ? el('span', { class: 'zt-texto', style: `max-width:${espacio}px` }, textoDe(d)) : null));
-      return;
-    }
+    const comun = { 'data-clave': m.nodo.clave, title: tituloDe(d) };
 
     // Cada barra se dibuja un poco más angosta que su rango, para que dos elementos contiguos
     // (uno termina el día antes de que empiece el otro) no se fundan en una sola barra.
@@ -333,14 +321,15 @@ export function crearTimeline(cont, cb) {
       }
       let yy = y + HDR_H + GAP_Y;
       for (const fila of m.filas) {
-        for (const hijo of fila.items) dibujarNodo(hijo, yy, prof + 1, frag, off, W, limite);
+        for (const hijo of fila.items) dibujarNodo(hijo, yy, prof + 1, frag, off, W);
         yy += fila.h + GAP_Y;
       }
       return;
     }
 
-    const contador = hijos.length
-      ? el('span', { class: 'zt-mas', title: `Contiene ${hijos.length} elemento(s): acércate para verlos` }, `+${hijos.length}`)
+    const ocultos = conBarra(hijos).length; // los hitos de adentro ya se ven como líneas
+    const contador = ocultos
+      ? el('span', { class: 'zt-mas', title: `Contiene ${ocultos} elemento(s): acércate para verlos` }, `+${ocultos}`)
       : null;
     // El nombre va siempre adentro de la barra, nunca afuera: si no entra, se ven las primeras letras
     // que entran (el nombre completo está en el tooltip).
@@ -419,6 +408,10 @@ export function crearTimeline(cont, cb) {
   // Que Chrome no arranque un arrastre nativo (de texto seleccionado, etc.) que se "robe" el gesto.
   viewport.addEventListener('dragstart', (e) => e.preventDefault());
   eje.addEventListener('dragstart', (e) => e.preventDefault());
+  eje.addEventListener('click', (e) => {
+    const item = s.items.get(e.target.closest('.zt-hito-marca')?.dataset.clave);
+    if (item) cb.onAbrir(item);
+  });
 
   /** Prepara la página para un arrastre propio: sin selecciones de texto y con el foco en la línea de tiempo. */
   function tomarGesto(e) {
@@ -427,9 +420,9 @@ export function crearTimeline(cont, cb) {
     if (document.activeElement !== viewport) viewport.focus({ preventScroll: true });
   }
 
-  // La regla de fechas también sirve para desplazarse.
+  // La regla de fechas también sirve para desplazarse; el nombre de un hito, en cambio, lo abre.
   eje.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest('.zt-hito-marca')) return;
     tomarGesto(e);
     s.drag = { x: e.clientX, y: e.clientY, inicio: s.inicio, scroll: viewport.scrollTop, movido: false, dias: 0, pointerId: e.pointerId, modo: 'pan', grupo: [] };
     try { viewport.setPointerCapture(e.pointerId); } catch { /* sin captura: igual funciona dentro de la línea */ }
