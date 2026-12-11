@@ -8,7 +8,10 @@ import { ErrorConflicto, crearStoreGitHub } from './store-github.js';
 import { crearTimeline } from './timeline.js';
 
 const LS_CONFIG = 'roadmap-config';
-const LS_TOKEN = 'roadmap-token';
+const LS_TOKEN = 'bff-token'; // compartido con el portal (bff.elissirgames.com) y las demás herramientas
+const LS_TOKEN_VIEJO = 'roadmap-token';
+if (!localStorage.getItem(LS_TOKEN) && localStorage.getItem(LS_TOKEN_VIEJO)) localStorage.setItem(LS_TOKEN, localStorage.getItem(LS_TOKEN_VIEJO));
+localStorage.removeItem(LS_TOKEN_VIEJO);
 const $ = (sel) => document.querySelector(sel);
 
 // Color por nivel de la jerarquía: cada nivel corre el tono un poco respecto de su padre, así lo de
@@ -494,6 +497,7 @@ $('#btn-olvidar').addEventListener('click', () => {
   localStorage.removeItem(LS_TOKEN);
   $('#dlg-conexion').close();
   toast('Token eliminado de este navegador', 'ok');
+  if (exigirSesion()) return;
   iniciarStore();
 });
 
@@ -521,4 +525,13 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - st.ultimaCarga > 30_000) cargar();
 });
 
-iniciarStore();
+// Publicado en el portal, el roadmap no se muestra sin token: se entra por la pared del portal,
+// que después vuelve acá. En local (localhost) o en modo demo no hay pared.
+function exigirSesion() {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (local || st.config.modo === 'demo' || localStorage.getItem(LS_TOKEN)) return false;
+  location.replace(`/?volver=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
+  return true;
+}
+
+if (!exigirSesion()) iniciarStore();
