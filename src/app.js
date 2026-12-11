@@ -435,6 +435,8 @@ if (LOCAL) {
   st.sesion = await import('/sesion.js');
   const { email } = await st.sesion.exigirSesion();
   st.store = crearStoreSupabase({ supabase: st.sesion.supabase, email });
+  $('#btn-agente').hidden = false;
+  $('#btn-agente').addEventListener('click', async () => (await import('/agentes.js')).abrirAgente(email, 'el roadmap'));
 }
 document.title = st.titulo;
 $('#titulo').textContent = st.titulo;
