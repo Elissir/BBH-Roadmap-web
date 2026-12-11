@@ -4,15 +4,14 @@ import {
   ESTADOS, claveDe, diasEntre, esHito, finEfectivo, hoy, normalizar, sumarDias, validarConjunto, validarMilestone,
 } from './milestone.js';
 import { crearStoreDemo } from './store-demo.js';
-import { ErrorConflicto, crearStoreGitHub } from './store-github.js';
+import { ErrorConflicto, crearStoreSupabase } from './store-supabase.js';
 import { crearTimeline } from './timeline.js';
 
-const LS_CONFIG = 'roadmap-config';
-const LS_TOKEN = 'bff-token'; // compartido con el portal (bff.elissirgames.com) y las demás herramientas
-const LS_TOKEN_VIEJO = 'roadmap-token';
-if (!localStorage.getItem(LS_TOKEN) && localStorage.getItem(LS_TOKEN_VIEJO)) localStorage.setItem(LS_TOKEN, localStorage.getItem(LS_TOKEN_VIEJO));
-localStorage.removeItem(LS_TOKEN_VIEJO);
 const $ = (sel) => document.querySelector(sel);
+
+// Publicado, los datos están en Supabase y se entra con la sesión del portal (/sesion.js).
+// En local (localhost) no hay sesión: modo demo, con los datos guardados en el navegador.
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 // Color por nivel de la jerarquía: cada nivel corre el tono un poco respecto de su padre, así lo de
 // adentro se lee como "pariente" del de afuera pero se nota que es otro nivel. OKLCH mantiene el
@@ -21,36 +20,11 @@ const TONO_BASE = 255;  // azul
 const TONO_PASO = 28;   // grados por nivel: azul → índigo → violeta → magenta → rosa…
 const colorDeNivel = (prof) => `oklch(0.58 0.17 ${(TONO_BASE + prof * TONO_PASO) % 360})`;
 
-// ---------------------------------------------------------------- configuración
-
-const sinVacios = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== '' && v != null));
-
-function detectarGitHubPages() {
-  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-  if (!m) return {};
-  const primerSegmento = location.pathname.split('/').filter(Boolean)[0];
-  const repo = primerSegmento && !primerSegmento.includes('.') ? primerSegmento : `${m[1]}.github.io`;
-  return { owner: m[1], repo };
-}
-
-function leerConfig() {
-  let guardada = {};
-  try { guardada = JSON.parse(localStorage.getItem(LS_CONFIG)) || {}; } catch { /* ignorar */ }
-  return {
-    branch: 'main', path: 'data/milestones', titulo: 'Roadmap',
-    ...detectarGitHubPages(), ...sinVacios(configBase), ...sinVacios(guardada),
-  };
-}
-
-function crearStore(cfg) {
-  if (cfg.modo === 'demo' || !cfg.owner || !cfg.repo) return crearStoreDemo();
-  return crearStoreGitHub({ ...cfg, token: localStorage.getItem(LS_TOKEN) || '' });
-}
-
 // ---------------------------------------------------------------- estado
 
 const st = {
-  config: leerConfig(),
+  titulo: configBase.titulo || 'Roadmap',
+  sesion: null,   // módulo /sesion.js (null en local)
   store: null,
   items: [],
   arbol: { raices: [], nodos: new Map(), advertencias: new Map() },
@@ -145,14 +119,13 @@ async function guardar(item, data) {
   const limpio = normalizar(data);
   const errores = validarMilestone(limpio);
   if (errores.length) throw new Error(errores.join('. '));
-  const enGitHub = st.store.modo === 'github';
-  toast(enGitHub ? 'Guardando (creando commit)…' : 'Guardando…', 'info', 1500);
+  toast('Guardando…', 'info', 1500);
   const nuevo = item
     ? await st.store.actualizar(item, limpio)
     : await st.store.crear(limpio, new Set(st.items.map((i) => i.id)));
   st.items = item ? st.items.map((i) => (i.id === item.id ? nuevo : i)) : [...st.items, nuevo];
   renderTodo();
-  toast(enGitHub ? `Guardado: commit en ${st.config.branch}` : 'Guardado', 'ok');
+  toast('Guardado', 'ok');
   return nuevo;
 }
 
@@ -165,19 +138,18 @@ async function borrar(item) {
 
 // ---------------------------------------------------------------- render general
 
-/** Guarda varios elementos juntos: en GitHub es un único commit. */
+/** Guarda varios elementos juntos: todos o ninguno. */
 async function guardarVarios(cambios, mensaje) {
   const limpios = cambios.map(({ item, data }) => ({ item, data: normalizar(data) }));
   for (const { data } of limpios) {
     const errores = validarMilestone(data);
     if (errores.length) throw new Error(`${data.titulo}: ${errores.join('. ')}`);
   }
-  const enGitHub = st.store.modo === 'github';
-  toast(enGitHub ? `Guardando ${limpios.length} elementos en un commit…` : 'Guardando…', 'info', 1500);
+  toast(`Guardando ${limpios.length} elementos…`, 'info', 1500);
   const nuevos = new Map((await st.store.actualizarVarios(limpios, mensaje)).map((n) => [n.id, n]));
   st.items = st.items.map((i) => nuevos.get(i.id) ?? i);
   renderTodo();
-  toast(enGitHub ? `Guardado: 1 commit en ${st.config.branch}` : 'Guardado', 'ok');
+  toast('Guardado', 'ok');
 }
 
 /**
@@ -249,24 +221,10 @@ function renderTodo() {
 
 function renderConexion() {
   const s = st.store;
-  $('#btn-conexion').textContent = s.modo === 'demo'
-    ? 'Modo demo'
-    : `${s.descripcion} · ${s.puedeEscribir ? 'conectando…' : 'solo lectura'}`;
+  $('#btn-conexion').textContent = s.modo === 'demo' ? 'Modo demo' : s.descripcion;
+  $('#btn-conexion').title = s.modo === 'demo' ? 'Datos guardados solo en este navegador' : 'Cerrar sesión';
   $('#btn-conexion').classList.toggle('demo', s.modo === 'demo');
-  $('#lnk-historial').hidden = !s.enlace;
-  if (s.enlace) $('#lnk-historial').href = s.enlace;
-  $('#btn-nuevo').textContent = s.puedeEscribir ? '+ Nuevo' : 'Conectar para editar';
-  document.body.classList.toggle('solo-lectura', !s.puedeEscribir);
-
-  if (s.modo === 'github' && s.puedeEscribir) {
-    s.usuario().then(
-      (login) => { $('#btn-conexion').textContent = `${s.descripcion} · @${login}`; },
-      (e) => {
-        $('#btn-conexion').textContent = `${s.descripcion} · token inválido`;
-        mostrarAviso(el('strong', {}, 'El token no funciona: '), e.message, '. Revísalo en "Conexión".');
-      },
-    );
-  }
+  $('#btn-nuevo').textContent = '+ Nuevo';
 }
 
 function renderFiltros() {
@@ -358,7 +316,6 @@ function opcionesPadre(item) {
 function abrirMilestone(item, prefill = {}) {
   const dlg = $('#dlg-milestone');
   if (dlg.open) return;
-  if (!item && !st.store.puedeEscribir) return abrirConexion();
   editando = item;
   const form = $('#form-milestone');
   const d = item ? item.data : { estado: 'pendiente', inicio: hoy(), ...prefill };
@@ -379,9 +336,9 @@ function abrirMilestone(item, prefill = {}) {
 
   const meta = $('#form-meta');
   meta.replaceChildren();
-  if (item && st.store.enlace) {
-    meta.append('Archivo ', el('code', {}, `${st.config.path}/${item.id}`), ' · ',
-      el('a', { href: `${st.store.enlace}/${encodeURIComponent(item.id)}`, target: '_blank', rel: 'noopener' }, 'ver historial de cambios'));
+  if (item?.meta?.cuando) {
+    const cuando = new Date(item.meta.cuando).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+    meta.append(`Último cambio: ${cuando}${item.meta.por ? ` · ${item.meta.por}` : ''}`);
   }
 
   dlg.showModal();
@@ -432,7 +389,7 @@ $('#btn-eliminar').addEventListener('click', async () => {
       `Contiene ${hijos.length} elemento(s). Muévelos a otro lugar o elimínalos antes de borrar este.`));
     return;
   }
-  if (!confirm(`¿Eliminar "${editando.data.titulo}"? Quedará en el historial de Git.`)) return;
+  if (!confirm(`¿Eliminar "${editando.data.titulo}"? Queda registrado en el historial de cambios.`)) return;
   const dlg = $('#dlg-milestone');
   bloquearDialogo(dlg, true);
   try {
@@ -454,69 +411,14 @@ $('#btn-agregar-hijo').addEventListener('click', () => {
   abrirMilestone(null, datosDeHijo(padre));
 });
 
-// ---------------------------------------------------------------- diálogo de conexión
-
-function abrirConexion() {
-  const f = $('#form-conexion');
-  for (const campo of ['owner', 'repo', 'branch', 'path']) f[campo].value = st.config[campo] ?? '';
-  f.token.value = '';
-  const hayToken = !!localStorage.getItem(LS_TOKEN);
-  f.token.placeholder = hayToken ? 'Token guardado (déjalo vacío para mantenerlo)' : 'github_pat_…';
-  $('#btn-olvidar').hidden = !hayToken;
-  $('#conexion-errores').replaceChildren();
-  $('#dlg-conexion').showModal();
-}
-
-function aplicarConfig(cambios) {
-  let guardada = {};
-  try { guardada = JSON.parse(localStorage.getItem(LS_CONFIG)) || {}; } catch { /* ignorar */ }
-  localStorage.setItem(LS_CONFIG, JSON.stringify({ ...guardada, ...cambios }));
-  st.config = leerConfig();
-  iniciarStore();
-}
-
-$('#form-conexion').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const f = e.target;
-  const valores = Object.fromEntries(['owner', 'repo', 'branch', 'path'].map((k) => [k, f[k].value.trim()]));
-  if (!valores.owner || !valores.repo) {
-    $('#conexion-errores').replaceChildren(el('li', {}, 'Completa usuario/organización y repositorio.'));
-    return;
-  }
-  if (f.token.value.trim()) localStorage.setItem(LS_TOKEN, f.token.value.trim());
-  $('#dlg-conexion').close();
-  aplicarConfig({ ...valores, modo: 'github' });
-});
-
-$('#btn-demo').addEventListener('click', () => {
-  $('#dlg-conexion').close();
-  aplicarConfig({ modo: 'demo' });
-});
-
-$('#btn-olvidar').addEventListener('click', () => {
-  localStorage.removeItem(LS_TOKEN);
-  $('#dlg-conexion').close();
-  toast('Token eliminado de este navegador', 'ok');
-  if (exigirSesion()) return;
-  iniciarStore();
-});
-
-$('#btn-conexion-cancelar').addEventListener('click', () => $('#dlg-conexion').close());
-
 // ---------------------------------------------------------------- arranque
-
-function iniciarStore() {
-  st.store = crearStore(st.config);
-  document.title = st.config.titulo;
-  $('#titulo').textContent = st.config.titulo;
-  renderConexion();
-  cargar();
-}
 
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => cambiarVista(b.dataset.vista)));
 $('#btn-recargar').addEventListener('click', () => cargar());
-$('#btn-conexion').addEventListener('click', abrirConexion);
-$('#btn-nuevo').addEventListener('click', () => (st.store.puedeEscribir ? abrirMilestone(null) : abrirConexion()));
+$('#btn-conexion').addEventListener('click', () => {
+  if (st.sesion && confirm(`¿Cerrar la sesión de ${st.store.descripcion}?`)) st.sesion.salir();
+});
+$('#btn-nuevo').addEventListener('click', () => abrirMilestone(null));
 // Al elegir, el selector suelta el foco: así las flechas vuelven a mover la línea de tiempo en vez de cambiar el filtro.
 $('#filtro-responsable').addEventListener('change', (e) => { st.filtroResponsable = e.target.value; e.target.blur(); renderTodo(); });
 
@@ -525,13 +427,16 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - st.ultimaCarga > 30_000) cargar();
 });
 
-// Publicado en el portal, el roadmap no se muestra sin token: se entra por la pared del portal,
-// que después vuelve acá. En local (localhost) o en modo demo no hay pared.
-function exigirSesion() {
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  if (local || st.config.modo === 'demo' || localStorage.getItem(LS_TOKEN)) return false;
-  location.replace(`/?volver=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
-  return true;
+// Sin sesión (o sin estar en la lista de miembros), exigirSesion manda a la pared del portal,
+// que después vuelve acá.
+if (LOCAL) {
+  st.store = crearStoreDemo();
+} else {
+  st.sesion = await import('/sesion.js');
+  const { email } = await st.sesion.exigirSesion();
+  st.store = crearStoreSupabase({ supabase: st.sesion.supabase, email });
 }
-
-if (!exigirSesion()) iniciarStore();
+document.title = st.titulo;
+$('#titulo').textContent = st.titulo;
+renderConexion();
+cargar();
