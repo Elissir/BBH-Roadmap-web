@@ -1,6 +1,6 @@
 # BBH Roadmap · página
 
-Página pública del roadmap: https://elissir.github.io/roadmap/
+Página pública del roadmap: https://bff.elissirgames.com/roadmap/
 
 Este repo **solo tiene la página** y no contiene datos. Los datos y el código fuente están en
 `Elissir/BBH-Roadmap` (privado). Para ver o editar el roadmap hay que conectarse con un token
